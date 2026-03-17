@@ -12,16 +12,13 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 @app.post("/summarize-pdf")
 async def summarize_pdf(file: UploadFile = File(...)):
-    # 1. Check if the file is a PDF
     if not file.filename.endswith('.pdf'):
         raise HTTPException(status_code=400, detail="Please upload a PDF file.")
 
     try:
-        # 2. Read the PDF content
         content = await file.read()
         pdf_reader = PdfReader(io.BytesIO(content))
 
-        # 3. Extract text from the first 5 pages (to avoid hitting API limits)
         extracted_text = ""
         for page in pdf_reader.pages[:5]:
             extracted_text += page.extract_text() + "\n"
@@ -29,7 +26,6 @@ async def summarize_pdf(file: UploadFile = File(...)):
         if len(extracted_text.strip()) < 100:
             raise HTTPException(status_code=400, detail="The PDF is empty or contains too little text.")
 
-        # 4. Send the extracted text to Groq AI
         completion = client.chat.completions.create(
             messages=[
                 {
